@@ -23,7 +23,11 @@ internal class Login(private val device: UiDevice) {
             shown
         )
         val options = device.findObjects(saved)
-        assertEquals("Saved username $displayName", 1, options.size)
+        assertEquals(
+            "Exactly one saved username $displayName, expected: 1, actual: ${options.map { it.text }}",
+            1,
+            options.size
+        )
         assertEquals(
             "Saved username action for $displayName",
             SAVED_NAME_DESC,
@@ -33,17 +37,36 @@ internal class Login(private val device: UiDevice) {
     }
 
     fun submit() {
-        assertTrue("Login button", device.wait(Until.hasObject(submitButton), 5_000))
-        device.findObject(submitButton).click()
+        assertTrue("Login button did not appear", device.wait(Until.hasObject(submitButton), 5_000))
+        val buttons = device.findObjects(submitButton)
+        assertEquals(
+            "Exactly one login button, expected: 1, actual: ${buttons.map { it.contentDescription }}",
+            1,
+            buttons.size
+        )
+        buttons.single().click()
     }
 
     fun assertUsernameRequired(message: String) {
-        val shown = device.wait(Until.hasObject(By.copy(usernameError).text(message)), 5_000)
+        val error = By.copy(usernameError).text(message)
+        val shown = device.wait(Until.hasObject(error), 5_000)
         assertTrue(
             "Expected username error '$message', actual: ${texts(usernameError)}",
             shown
         )
-        assertTrue("Username error icon", device.wait(Until.hasObject(errorIcon), 5_000))
+        val errors = device.findObjects(error)
+        assertEquals(
+            "Exactly one username error '$message', expected: 1, actual: ${errors.map { it.text }}",
+            1,
+            errors.size
+        )
+        assertTrue("Username error icon did not appear", device.wait(Until.hasObject(errorIcon), 5_000))
+        val icons = device.findObjects(errorIcon)
+        assertEquals(
+            "Exactly one username error icon, expected: 1, actual: ${icons.map { it.contentDescription }}",
+            1,
+            icons.size
+        )
         assertFormShown()
         assertTrue(
             "Unexpected lockout message for an empty form",
@@ -52,10 +75,17 @@ internal class Login(private val device: UiDevice) {
     }
 
     fun assertLockedOut(message: String) {
-        val shown = device.wait(Until.hasObject(By.copy(passwordError).text(message)), 5_000)
+        val error = By.copy(passwordError).text(message)
+        val shown = device.wait(Until.hasObject(error), 5_000)
         assertTrue(
             "Expected lockout message '$message', actual: ${texts(passwordError)}",
             shown
+        )
+        val errors = device.findObjects(error)
+        assertEquals(
+            "Exactly one lockout message '$message', expected: 1, actual: ${errors.map { it.text }}",
+            1,
+            errors.size
         )
         assertFormShown()
         assertTrue(
@@ -65,8 +95,20 @@ internal class Login(private val device: UiDevice) {
     }
 
     private fun assertFormShown() {
-        assertTrue("Login form title", device.wait(Until.hasObject(formTitle), 5_000))
-        assertTrue("Login form button", device.wait(Until.hasObject(submitButton), 5_000))
+        assertTrue("Login form title did not appear", device.wait(Until.hasObject(formTitle), 5_000))
+        val titles = device.findObjects(formTitle)
+        assertEquals(
+            "Exactly one login form title, expected: 1, actual: ${titles.map { it.text }}",
+            1,
+            titles.size
+        )
+        assertTrue("Login form button did not appear", device.wait(Until.hasObject(submitButton), 5_000))
+        val buttons = device.findObjects(submitButton)
+        assertEquals(
+            "Exactly one login form button, expected: 1, actual: ${buttons.map { it.contentDescription }}",
+            1,
+            buttons.size
+        )
     }
 
     private fun texts(selector: BySelector) = device.findObjects(selector).map { it.text }
