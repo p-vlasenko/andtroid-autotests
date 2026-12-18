@@ -15,7 +15,7 @@ emulator -avd T01 -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot \
 ```
 
 После загрузки в другом терминале проверьте, что `sys.boot_completed` равен
-`1`, а конфигурация начинается с `en-rUS`. Для установки нужны Bash, curl и sha256sum.
+`1`, а конфигурация содержит `en-rUS`. Для установки нужны Bash, curl и sha256sum.
 
 ```bash
 export ANDROID_SERIAL=emulator-5580
