@@ -22,6 +22,8 @@ internal class Catalog(private val device: UiDevice) {
 
     fun assertLoaded() {
         assertTrue("Catalog did not load", device.wait(Until.hasObject(list), 10_000))
+        val lists = device.findObjects(list)
+        assertEquals("Exactly one product list, expected: 1, actual: ${lists.size}", 1, lists.size)
     }
 
     fun assertProductVisible(expected: Product) {
@@ -31,10 +33,22 @@ internal class Catalog(private val device: UiDevice) {
 
     fun sortByPriceAscending() {
         val option = By.res(DemoApp.PACKAGE, "priceAscCL").hasDescendant(By.text("Price - Ascending"))
-        assertTrue("Sort button", device.wait(Until.hasObject(sortButton), 5_000))
-        device.findObject(sortButton).click()
-        assertTrue("Sort option Price - Ascending", device.wait(Until.hasObject(option), 5_000))
-        device.findObject(option).click()
+        assertTrue("Sort button did not appear", device.wait(Until.hasObject(sortButton), 5_000))
+        val buttons = device.findObjects(sortButton)
+        assertEquals(
+            "Exactly one sort button, expected: 1, actual: ${buttons.map { it.contentDescription }}",
+            1,
+            buttons.size
+        )
+        buttons.single().click()
+        assertTrue("Sort dialog did not open", device.wait(Until.hasObject(option), 5_000))
+        val options = device.findObjects(option)
+        assertEquals(
+            "Exactly one sort option Price - Ascending, expected: 1, actual: ${options.map { it.contentDescription }}",
+            1,
+            options.size
+        )
+        options.single().click()
         assertTrue("Sort dialog did not close", device.wait(Until.gone(option), 5_000))
         device.waitForIdle(5_000)
     }

@@ -27,7 +27,6 @@ class CatalogTest {
         demo.step("Wait for the catalog after login")
         Catalog(demo.device).assertLoaded()
         demo.step("Check Log Out in the menu")
-        menu.open()
         menu.assertLoggedIn()
     }
 
