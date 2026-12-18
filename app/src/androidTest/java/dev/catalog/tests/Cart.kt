@@ -51,17 +51,28 @@ internal class Cart(private val device: UiDevice) {
 
     fun assertTotals(positions: Int, expectedTotal: BigDecimal) {
         val expectedItems = By.copy(items).text("$positions Items")
+        val shown = device.wait(Until.hasObject(expectedItems), 5_000)
         assertTrue(
-            "Items counter did not show $positions, actual: ${device.findObjects(items).map { it.text }}",
-            device.wait(Until.hasObject(expectedItems), 5_000)
+            "Items counter did not show $positions Items, actual: ${device.findObjects(items).map { it.text }}",
+            shown
         )
-        val counters = device.findObjects(expectedItems)
+        // Uniqueness is checked on the counter itself, whatever its text is.
+        val counters = device.findObjects(items)
         assertEquals(
-            "Exactly one items counter with $positions, expected: 1, actual: ${counters.map { it.text }}",
+            "Exactly one items counter, expected: 1, actual: ${counters.map { it.text }}",
             1,
             counters.size
         )
-        assertTrue("Total price did not appear", device.wait(Until.hasObject(total), 5_000))
+        assertEquals(
+            "Items counter text, expected: $positions Items, actual: ${counters.single().text}",
+            "$positions Items",
+            counters.single().text
+        )
+        val totalShown = device.wait(Until.hasObject(total), 5_000)
+        assertTrue(
+            "Total price did not appear, visible: ${device.findObjects(total).map { it.text }}",
+            totalShown
+        )
         val totals = device.findObjects(total)
         assertEquals(
             "Exactly one total price, expected: 1, actual: ${totals.map { it.text }}",

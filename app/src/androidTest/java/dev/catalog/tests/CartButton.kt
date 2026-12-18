@@ -17,22 +17,30 @@ internal class CartButton(private val device: UiDevice) {
 
     fun assertBadge(count: Int) {
         val expected = By.copy(badge).text(count.toString())
+        val shown = device.wait(Until.hasObject(expected), 5_000)
         assertTrue(
-            "Cart badge did not show $count, visible: ${device.findObjects(badge).map { it.text }}",
-            device.wait(Until.hasObject(expected), 5_000)
+            "Cart badge did not show $count, actual: ${device.findObjects(badge).map { it.text }}",
+            shown
         )
-        val badges = device.findObjects(expected)
+        // Uniqueness is checked on the badge itself, whatever its text is.
+        val badges = device.findObjects(badge)
         assertEquals(
-            "Exactly one cart badge with $count, expected: 1, actual: ${badges.map { it.text }}",
+            "Exactly one cart badge, expected: 1, actual: ${badges.map { it.text }}",
             1,
             badges.size
+        )
+        assertEquals(
+            "Cart badge count, expected: $count, actual: ${badges.single().text}",
+            count.toString(),
+            badges.single().text
         )
     }
 
     fun assertBadgeHidden() {
+        val hidden = device.wait(Until.gone(badge), 5_000)
         assertTrue(
             "Cart badge did not disappear, visible: ${device.findObjects(badge).map { it.text }}",
-            device.wait(Until.gone(badge), 5_000)
+            hidden
         )
     }
 

@@ -105,12 +105,7 @@ class CatalogTest {
             black,
             blue
         )
-        demo.step("Add the product to the cart")
-        detail.addToCart(1)
-        demo.step("Open my cart")
-        CartButton(demo.device).open()
-        val cart = Cart(demo.device)
-        cart.assertOpened()
+        val cart = openCart()
         demo.step("Check the row shows the selected variant")
         cart.assertOnlyRow(backpack.name)
         val row = cart.row(backpack.name)
@@ -135,66 +130,65 @@ class CatalogTest {
 
     @Test
     fun s08_twoUnitsShowOneRowWithTotal() {
-        demo.step("Open Sauce Labs Backpack from the catalog")
-        val expected = Catalog(demo.device).openProduct(backpack.name)
-        val detail = ProductDetail(demo.device)
-        demo.step("Add the first unit to the cart")
-        detail.addToCart(1)
-        demo.step("Open my cart")
-        CartButton(demo.device).open()
-        val cart = Cart(demo.device)
-        cart.assertOpened()
-        demo.step("Increase the quantity to two units")
-        val row = cart.row(backpack.name)
-        assertEquals("Quantity before the increase", 1, row.quantity())
-        row.increase()
+        val cart = openBackpackCartWithTwoUnits()
         demo.step("Check the single row with quantity two")
-        cart.assertOnlyRow(backpack.name)
-        val increased = cart.row(backpack.name)
-        assertEquals("Quantity after the increase", 2, increased.quantity())
+        val row = cart.row(backpack.name)
         assertEquals(
-            "Unit price must stay the same, expected: ${expected.price}",
-            expected.price,
-            increased.product().price
+            "Unit price must stay the same, expected: ${backpack.price}",
+            backpack.price,
+            row.product().price
         )
-        cart.assertTotals(2, expected.price.multiply(BigDecimal(2)))
+        cart.assertTotals(2, backpack.price.multiply(BigDecimal(2)))
         CartButton(demo.device).assertBadge(2)
     }
 
     @Test
     fun s09_decrementUpdatesCounterAndTotal() {
-        demo.step("Open Sauce Labs Backpack from the catalog")
-        val expected = Catalog(demo.device).openProduct(backpack.name)
-        demo.step("Add the product and open my cart")
-        ProductDetail(demo.device).addToCart(1)
-        CartButton(demo.device).open()
-        val cart = Cart(demo.device)
-        cart.assertOpened()
-        demo.step("Set the quantity to two units")
-        cart.row(backpack.name).increase()
-        assertEquals("Quantity before the decrease", 2, cart.row(backpack.name).quantity())
+        val cart = openBackpackCartWithTwoUnits()
+        demo.step("Check the totals of two units before the decrease")
+        cart.assertTotals(2, backpack.price.multiply(BigDecimal(2)))
+        CartButton(demo.device).assertBadge(2)
         demo.step("Decrease the quantity to one unit")
         cart.row(backpack.name).decrease()
         demo.step("Check the recalculated counter and total")
         cart.assertOnlyRow(backpack.name)
         assertEquals("Quantity after the decrease", 1, cart.row(backpack.name).quantity())
-        cart.assertTotals(1, expected.price)
+        cart.assertTotals(1, backpack.price)
         CartButton(demo.device).assertBadge(1)
     }
 
     @Test
     fun s10_removingSoleItemShowsEmptyCart() {
-        demo.step("Open Sauce Labs Backpack from the catalog")
-        Catalog(demo.device).openProduct(backpack.name)
-        demo.step("Add the product and open my cart")
-        ProductDetail(demo.device).addToCart(1)
-        CartButton(demo.device).open()
-        val cart = Cart(demo.device)
-        cart.assertOpened()
+        val cart = openBackpackCart()
         cart.assertOnlyRow(backpack.name)
         demo.step("Remove the only row")
         cart.row(backpack.name).remove()
         demo.step("Check the empty cart state")
         cart.assertEmpty(backpack.name)
+    }
+
+    private fun openCart(): Cart {
+        demo.step("Add the product to the cart")
+        ProductDetail(demo.device).addToCart(1)
+        demo.step("Open my cart")
+        CartButton(demo.device).open()
+        val cart = Cart(demo.device)
+        cart.assertOpened()
+        return cart
+    }
+
+    private fun openBackpackCart(): Cart {
+        demo.step("Open Sauce Labs Backpack from the catalog")
+        Catalog(demo.device).openProduct(backpack.name)
+        return openCart()
+    }
+
+    private fun openBackpackCartWithTwoUnits(): Cart {
+        val cart = openBackpackCart()
+        demo.step("Set the quantity to two units")
+        cart.row(backpack.name).increase()
+        cart.assertOnlyRow(backpack.name)
+        assertEquals("Quantity after the increase", 2, cart.row(backpack.name).quantity())
+        return cart
     }
 }
