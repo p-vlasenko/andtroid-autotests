@@ -37,6 +37,14 @@ jobs:
             platform-tools emulator "$IMAGE"
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "ANDROID_USER_HOME=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
+          echo "ANDROID_EMULATOR_HOME=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
+          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/android/avd" >> "$GITHUB_ENV"
+
+      - name: Create Pixel 5
+        run: |
+          exec > >(tee artifacts/avd.log) 2>&1
+          mkdir -p "$ANDROID_AVD_HOME"
           "$ANDROID_HOME/cmdline-tools/12.0/bin/avdmanager" create avd \
             -n T01 -k "$IMAGE" -d pixel_5 <<< no
 
@@ -46,6 +54,9 @@ jobs:
         run: |
           exec > >(tee artifacts/boot.log) 2>&1
           set -x
+          test -s "$ANDROID_AVD_HOME/T01.ini"
+          test -s "$ANDROID_AVD_HOME/T01.avd/config.ini"
+          emulator -list-avds | grep -Fx T01
           emulator -accel-check
           emulator -no-window -version
           adb version
@@ -53,11 +64,22 @@ jobs:
           emulator -avd T01 -port 5580 -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu software -accel on -timezone UTC \
             > artifacts/emulator.log 2>&1 </dev/null &
+          emulator_pid=$!
           echo "started=true" >> "$GITHUB_OUTPUT"
           timeout 300 bash -ec '
-            adb wait-for-device
-            until [[ $(adb shell getprop sys.boot_completed) == 1 ]]; do sleep 1; done
-          '
+            while kill -0 "$1" 2>/dev/null; do
+              if [[ $(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null) == 1 ]]; then
+                exit 0
+              fi
+              sleep 1
+            done
+            echo "Emulator exited before Android finished booting" >&2
+            exit 1
+          ' _ "$emulator_pid" || {
+            status=$?
+            tail -n 50 artifacts/emulator.log >&2
+            exit "$status"
+          }
           adb shell am get-config | tee artifacts/config.log
           grep -F en-rUS artifacts/config.log
           grep -F x86_64 artifacts/config.log
