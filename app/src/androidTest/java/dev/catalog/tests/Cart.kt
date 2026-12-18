@@ -19,6 +19,24 @@ internal class Cart(private val device: UiDevice) {
     private val emptyState = By.res(DemoApp.PACKAGE, "noItemCL")
     private val emptyTitle = By.res(DemoApp.PACKAGE, "noItemTitleTV").text("No Items")
     private val shopping = By.res(DemoApp.PACKAGE, "shoppingBt").text("Go Shopping")
+    private val checkoutButton = By.res(DemoApp.PACKAGE, "cartBt").text("Proceed To Checkout")
+
+    fun proceedToCheckout(): CheckoutAddress {
+        assertTrue(
+            "Proceed to checkout button did not appear",
+            device.wait(Until.hasObject(checkoutButton), 5_000)
+        )
+        val buttons = device.findObjects(checkoutButton)
+        assertEquals(
+            "Exactly one proceed to checkout button, expected: 1, actual: ${buttons.map { it.text }}",
+            1,
+            buttons.size
+        )
+        buttons.single().click()
+        val address = CheckoutAddress(device)
+        address.assertOpened()
+        return address
+    }
 
     fun assertOpened() {
         assertTrue("My cart screen did not open", device.wait(Until.hasObject(screen), 10_000))
