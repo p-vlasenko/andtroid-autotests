@@ -6,7 +6,6 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 
 internal class OrderRow(
     private val device: UiDevice,
@@ -78,7 +77,10 @@ internal class OrderRow(
         )
         actions.single().click()
         val row = By.copy(rows).hasDescendant(By.copy(title).text(name))
-        assertTrue("Order row for $name was not removed", device.wait(Until.gone(row), 10_000))
+        val removed = device.wait(Until.gone(row), 10_000)
+        if (!removed) {
+            throw AssertionError("Order row for $name was not removed, actual: ${titles(listOf(card()))}")
+        }
     }
 
     private fun change(button: BySelector, delta: Int) {
@@ -90,16 +92,24 @@ internal class OrderRow(
             actions.size
         )
         actions.single().click()
-        // Other rows in a longer order could show the same counter value, so
-        // the wait matches the whole list and the next read re-verifies the row.
-        val expected = By.copy(rows).hasDescendant(By.copy(quantity).text(target.toString()))
-        assertTrue(
-            "Quantity in the row for $name did not become $target, actual: ${quantityTexts()}",
-            device.wait(Until.hasObject(expected), 5_000)
-        )
+        waitQuantity(target)
+    }
+
+    private fun waitQuantity(target: Int) {
+        // The wait is scoped to this row: a longer order could hold the same
+        // counter value in a different row.
+        val counter = By.copy(quantity).text(target.toString())
+        val updated = card().wait(Until.hasObject(counter), CHANGE_TIMEOUT)
+        if (!updated) {
+            throw AssertionError("Quantity in the row for $name did not become $target, actual: ${quantityTexts()}")
+        }
     }
 
     private fun titles(cards: List<UiObject2>) = cards.map { it.findObjects(title).map { t -> t.text } }
 
-    private fun quantityTexts() = titles(listOf(card()))
+    private fun quantityTexts() = card().findObjects(quantity).map { it.text }
+
+    private companion object {
+        const val CHANGE_TIMEOUT = 5_000L
+    }
 }

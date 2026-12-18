@@ -36,18 +36,20 @@ internal class ProductDetail(private val device: UiDevice) {
         // The indicator is a direct sibling of the selected swatch inside the
         // same color item, so its move to $color is a waitable tree state.
         val selected = By.hasChild(indicator).hasChild(By.copy(swatch).desc("$color color"))
+        val moved = device.wait(Until.hasObject(selected), 5_000)
         assertTrue(
             "Selection indicator did not move to $color, visible swatches: ${descriptions()}",
-            device.wait(Until.hasObject(selected), 5_000)
+            moved
         )
         assertColorSelected(color)
     }
 
     fun assertColorSelected(color: String) {
         val selected = By.hasChild(indicator).hasChild(By.copy(swatch).desc("$color color"))
+        val state = device.wait(Until.hasObject(selected), 5_000)
         assertTrue(
             "Selection indicator does not wrap $color, visible swatches: ${descriptions()}",
-            device.wait(Until.hasObject(selected), 5_000)
+            state
         )
         val items = device.findObjects(selected)
         assertEquals(
@@ -71,8 +73,8 @@ internal class ProductDetail(private val device: UiDevice) {
     }
 
     fun swatchColor(color: String): Int {
-        val swatch = swatch(color)
-        return device.swatchColor(swatch.visibleBounds, "$color color swatch on the detail screen")
+        val option = swatch(color)
+        return device.swatchColor(option.visibleBounds, "$color color swatch on the detail screen")
     }
 
     fun addToCart(expectedBadge: Int) {
@@ -89,9 +91,10 @@ internal class ProductDetail(private val device: UiDevice) {
 
     private fun swatch(color: String): UiObject2 {
         val variant = By.copy(swatch).desc("$color color")
+        val shown = device.wait(Until.hasObject(By.copy(colors).hasDescendant(variant)), 5_000)
         assertTrue(
             "Expected $color color on the detail screen, visible swatches: ${descriptions()}",
-            device.wait(Until.hasObject(By.copy(colors).hasDescendant(variant)), 5_000)
+            shown
         )
         val options = device.findObjects(variant)
         assertEquals(
