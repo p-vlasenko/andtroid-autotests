@@ -27,6 +27,10 @@ jobs:
 
       - name: Prepare KVM and Android SDK
         run: |
+          mkdir -p artifacts
+          exec > >(tee artifacts/setup.log) 2>&1
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libpulse0 libx11-6 libgl1 libegl1
           sudo chown "$(id -un)" /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
             'cmdline-tools;12.0' 'platforms;android-35' 'build-tools;35.0.0' \
@@ -40,14 +44,16 @@ jobs:
         id: boot
         timeout-minutes: 6
         run: |
+          exec > >(tee artifacts/boot.log) 2>&1
+          set -x
           emulator -accel-check
-          emulator -version
+          emulator -no-window -version
           adb version
           adb start-server
-          mkdir -p artifacts
           emulator -avd T01 -port 5580 -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu software -accel on -timezone UTC \
             > artifacts/emulator.log 2>&1 </dev/null &
+          echo "started=true" >> "$GITHUB_OUTPUT"
           timeout 300 bash -ec '
             adb wait-for-device
             until [[ $(adb shell getprop sys.boot_completed) == 1 ]]; do sleep 1; done
@@ -69,7 +75,7 @@ jobs:
         run: python3 scripts/check-results.py app/build/outputs/androidTest-results/connected/debug
 
       - name: Stop emulator
-        if: always() && steps.boot.outcome != 'skipped'
+        if: always() && steps.boot.outputs.started == 'true'
         run: timeout 15 adb -s "$ANDROID_SERIAL" emu kill
 
       - uses: actions/upload-artifact@v4
