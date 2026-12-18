@@ -9,7 +9,6 @@ import org.junit.Assert.assertTrue
 internal class CheckoutAddress(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "enterShippingAddressTV")
         .text("Enter a shipping address")
-    private val fullName = By.res(DemoApp.PACKAGE, "fullNameET")
     private val address1 = By.res(DemoApp.PACKAGE, "address1ET")
     private val city = By.res(DemoApp.PACKAGE, "cityET")
     private val zip = By.res(DemoApp.PACKAGE, "zipET")
@@ -40,7 +39,7 @@ internal class CheckoutAddress(private val device: UiDevice) {
     }
 
     fun fillFullName() {
-        device.typeInto(fullName, "full name field", CheckoutFixtures.fullName)
+        device.setTextQuiet("fullNameET", "full name field", CheckoutFixtures.fullName)
     }
 
     fun submit() {
