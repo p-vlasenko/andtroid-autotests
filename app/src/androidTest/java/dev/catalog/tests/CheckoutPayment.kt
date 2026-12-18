@@ -40,9 +40,9 @@ internal class CheckoutPayment(private val device: UiDevice) {
 
     fun fill() {
         device.typeInto(name, "payment name field", CheckoutFixtures.fullName)
-        device.typeInto(cardNumber, "card number field", CheckoutFixtures.cardNumber)
-        device.typeInto(expiration, "expiration field", CheckoutFixtures.expiration)
-        device.typeInto(securityCode, "security code field", CheckoutFixtures.securityCode)
+        device.typeSecret("cardNumberET", "card number field", CheckoutFixtures.cardNumber)
+        device.typeSecret("expirationDateET", "expiration field", CheckoutFixtures.expiration)
+        device.typeSecret("securityCodeET", "security code field", CheckoutFixtures.securityCode)
     }
 
     fun assertBillingAddressChecked() {
