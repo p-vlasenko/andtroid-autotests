@@ -1,0 +1,85 @@
+name: Android UI tests
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      ANDROID_SERIAL: emulator-5580
+      IMAGE: system-images;android-35;default;x86_64
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Prepare KVM and Android SDK
+        run: |
+          sudo chown "$(id -un)" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'cmdline-tools;12.0' 'platforms;android-35' 'build-tools;35.0.0' \
+            platform-tools emulator "$IMAGE"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          "$ANDROID_HOME/cmdline-tools/12.0/bin/avdmanager" create avd \
+            -n T01 -k "$IMAGE" -d pixel_5 <<< no
+
+      - name: Boot Pixel 5
+        id: boot
+        timeout-minutes: 6
+        run: |
+          emulator -accel-check
+          emulator -version
+          adb version
+          adb start-server
+          mkdir -p artifacts
+          emulator -avd T01 -port 5580 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu software -accel on -timezone UTC \
+            > artifacts/emulator.log 2>&1 </dev/null &
+          timeout 300 bash -ec '
+            adb wait-for-device
+            until [[ $(adb shell getprop sys.boot_completed) == 1 ]]; do sleep 1; done
+          '
+          adb shell am get-config | tee artifacts/config.log
+          grep -F en-rUS artifacts/config.log
+          grep -F x86_64 artifacts/config.log
+          test "$(adb shell getprop persist.sys.timezone)" = UTC
+          test "$(adb shell getprop ro.build.version.sdk)" = 35
+
+      - name: Install demo APK
+        run: ./scripts/install-apk.sh
+
+      - name: Run connected tests and collect diagnostics
+        run: timeout -k 90s 20m ./scripts/run-tests.sh
+
+      - name: Verify all twelve scenarios
+        if: always()
+        run: python3 scripts/check-results.py app/build/outputs/androidTest-results/connected/debug
+
+      - name: Stop emulator
+        if: always() && steps.boot.outcome != 'skipped'
+        run: timeout 15 adb -s "$ANDROID_SERIAL" emu kill
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-tests
+          if-no-files-found: error
+          path: |
+            app/build/outputs/androidTest-results/connected/debug/**/*.xml
+            app/build/reports/androidTests/connected/debug/
+            artifacts/*.log
+            artifacts/run-*/*.log
+            artifacts/run-*/screenshots/**/*.png
