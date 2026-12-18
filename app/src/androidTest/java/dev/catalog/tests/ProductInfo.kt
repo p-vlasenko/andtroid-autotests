@@ -8,6 +8,12 @@ import java.math.BigDecimal
 
 internal data class Product(val name: String, val price: BigDecimal)
 
+internal fun usdAmount(raw: String?, where: String): BigDecimal {
+    val amount = raw?.takeIf { it.startsWith("$") }?.drop(1)?.trim()?.toBigDecimalOrNull()
+    checkNotNull(amount) { "$where must show a USD amount, displayed: $raw" }
+    return amount
+}
+
 internal class ProductInfo(
     private val title: BySelector,
     private val price: BySelector,
@@ -21,9 +27,6 @@ internal class ProductInfo(
         assertEquals("Exactly one product title in $where, actual: ${titles.map { it.text }}", 1, titles.size)
         assertEquals("Exactly one product price in $where, actual: ${prices.map { it.text }}", 1, prices.size)
         val name = checkNotNull(titles.single().text) { "Product title in $where is not displayed" }
-        val raw = prices.single().text
-        val amount = raw?.takeIf { it.startsWith("$") }?.drop(1)?.trim()?.toBigDecimalOrNull()
-        checkNotNull(amount) { "Product price in $where is not a USD amount, displayed: $raw" }
-        return Product(name, amount)
+        return Product(name, usdAmount(prices.single().text, "Product price in $where"))
     }
 }
