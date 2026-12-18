@@ -9,7 +9,6 @@ import org.junit.Assert.assertTrue
 internal class CheckoutPayment(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "enterPaymentMethodTV")
         .text("Enter a payment method")
-    private val name = By.res(DemoApp.PACKAGE, "nameET")
     private val cardNumber = By.res(DemoApp.PACKAGE, "cardNumberET")
     private val expiration = By.res(DemoApp.PACKAGE, "expirationDateET")
     private val securityCode = By.res(DemoApp.PACKAGE, "securityCodeET")
@@ -39,7 +38,7 @@ internal class CheckoutPayment(private val device: UiDevice) {
     }
 
     fun fill() {
-        device.typeInto(name, "payment name field", CheckoutFixtures.fullName)
+        device.setTextQuiet("nameET", "payment name field", CheckoutFixtures.fullName)
         device.typeSecret("cardNumberET", "card number field", CheckoutFixtures.cardNumber)
         device.typeSecret("expirationDateET", "expiration field", CheckoutFixtures.expiration)
         device.typeSecret("securityCodeET", "security code field", CheckoutFixtures.securityCode)
