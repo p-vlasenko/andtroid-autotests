@@ -1,14 +1,15 @@
 package dev.catalog.tests
 
-import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.UiDevice
+import org.junit.Rule
 import org.junit.Test
 
 class CatalogTest {
+    @get:Rule
+    val demo = DemoRule()
+
     @Test
     fun s01_cleanLaunchShowsProductWithPrice() {
-        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-        DemoApp.launchClean(device)
-        Catalog(device).assertProductVisible(backpack)
+        demo.step("Check backpack name and price")
+        Catalog(demo.device).assertProductVisible(backpack)
     }
 }

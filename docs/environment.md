@@ -26,3 +26,18 @@ adb shell am get-config
 ./gradlew :app:connectedDebugAndroidTest \
   '-Pandroid.testInstrumentationRunnerArguments.class=dev.catalog.tests.CatalogTest#s01_cleanLaunchShowsProductWithPrice'
 ```
+
+Для запуска с диагностикой из корня проекта используйте Bash и GNU coreutils.
+Скрипт требует единственный подключённый эмулятор и заданный ANDROID_SERIAL.
+
+```bash
+./scripts/run-tests.sh
+```
+
+Каждый запуск создаёт каталог `artifacts/run-*` с `logcat.log`, `test.log` и
+`screenshots/`. При ошибке правило сохраняет PNG до остановки приложения.
+При запуске напрямую через Gradle снимок остаётся в `/data/local/tmp` эмулятора.
+Ctrl+C останавливает запуск и по возможности сохраняет доступные данные.
+Для образа T01 правило распознаёт запрос камеры My Demo App от системного
+контроллера разрешений и выбирает отказ. Другие системные окна считаются
+ошибкой. Проверка выполняется после запуска приложения и в конце сценария.
