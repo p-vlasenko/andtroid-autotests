@@ -62,7 +62,7 @@ x86_64 с включённой виртуализацией KVM (файл `/dev/
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y --no-install-recommends openjdk-21-jdk unzip curl \
+sudo apt-get install -y --no-install-recommends openjdk-21-jdk git unzip curl \
   libpulse0 libx11-6 libgl1 libegl1
 ```
 
@@ -152,19 +152,29 @@ adb shell am get-config | grep en-rUS    # локаль en-US подтвержд
 git clone https://github.com/p-vlasenko/andtroid-autotests.git
 cd andtroid-autotests
 git switch --detach c34bb6cf9fd91d58828b1e71636f86f69b66bf0a   # подтверждённый CI-прогон (T06)
-
-# 1б. Локальная ревизия с README: чистый клон вашей рабочей копии.
-# Выполняется в любом каталоге; путь к исходной копии подставьте свой,
-# полученная копия от исходной не зависит.
-git clone --no-local /абсолютный/путь/к/локальной/копии/с-README проверка-readme
-cd проверка-readme
-git switch --detach ВАШ_SHA_С_README          # SHA исходной копии (в ней: git rev-parse)
-git rev-parse HEAD                            # должен совпасть с исходным SHA
-git status --porcelain --untracked-files=all  # пусто — копия чистая, README.md в корне
 ```
 
-Для повторения подтверждённого прогона T06 скрипты в обоих вариантах одинаковы;
-шаги 2–5 выполняются в полученной копии.
+```bash
+# 1б. Локальная ревизия с README: чистый клон вашей рабочей копии.
+# Выполняется из любого каталога вне исходного дерева (например, из домашнего);
+# подставьте только путь — SHA исходной копии блок берёт сам.
+src="/абсолютный/путь/к/локальной/копии/с-README"
+sha=$(git -C "$src" rev-parse HEAD)
+git clone --no-local "$src" проверка-readme
+cd проверка-readme
+git switch --detach "$sha"
+test "$(git rev-parse HEAD)" = "$sha" && test -f README.md
+git status --porcelain --untracked-files=all --ignore-submodules=none
+```
+
+Выбор варианта: **1а** — когда локальной копии с README нет или нужно повторить
+подтверждённый прогон T06; **1б** — когда нужна локальная ревизия, где README уже
+добавлен. В 1б команды начинаются вне исходного дерева, а `sha` получается из
+исходной копии через `git -C "$src" rev-parse HEAD` ещё до клонирования, поэтому
+подставлять вручную ничего, кроме пути, не нужно. Последние три команды проверяют:
+HEAD клона совпал с исходным SHA, `README.md` в корне есть, дерево чистое
+(успешная проверка не печатает ничего). Шаги 2–5 выполняются в полученной копии
+(в 1б вы уже перешли в неё); скрипты в обоих вариантах одинаковы.
 
 Gradle Wrapper при первом запуске сам скачает Gradle 8.11.1 (контрольная сумма
 дистрибутива проверяется), а Gradle — зависимости из Google Maven и Maven Central.
