@@ -81,7 +81,8 @@ jobs:
           adb shell am get-config | tee artifacts/config.log
           grep -F en-rUS artifacts/config.log
           grep -F x86_64 artifacts/config.log
-          test "$(adb shell getprop persist.sys.timezone)" = UTC
+          timezone=$(adb shell getprop persist.sys.timezone)
+          [[ "$timezone" == UTC || "$timezone" == Etc/UTC ]]
           test "$(adb shell getprop ro.build.version.sdk)" = 35
 
       - name: Install demo APK
