@@ -1,12 +1,13 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal class CheckoutComplete(private val device: UiDevice) {
+internal class CheckoutCompleteScreen(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "completeTV").text("Checkout Complete")
     private val thanks = By.res(DemoApp.PACKAGE, "thankYouTV").text("Thank you for your order")
     private val shopping = By.res(DemoApp.PACKAGE, "shoopingBt").text("Continue Shopping")

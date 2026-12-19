@@ -1,12 +1,16 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
+import dev.catalog.core.setTextQuiet
+import dev.catalog.core.typeInto
+import dev.catalog.fixtures.CheckoutFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal class CheckoutAddress(private val device: UiDevice) {
+internal class CheckoutAddressScreen(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "enterShippingAddressTV")
         .text("Enter a shipping address")
     private val address1 = By.res(DemoApp.PACKAGE, "address1ET")

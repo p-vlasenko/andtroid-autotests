@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.core
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice

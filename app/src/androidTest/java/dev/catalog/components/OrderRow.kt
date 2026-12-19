@@ -1,10 +1,11 @@
-package dev.catalog.tests
+package dev.catalog.components
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 
 internal class OrderRow(

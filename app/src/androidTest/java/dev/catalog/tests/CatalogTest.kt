@@ -1,5 +1,16 @@
 package dev.catalog.tests
 
+import dev.catalog.components.CartButton
+import dev.catalog.components.rgba
+import dev.catalog.core.DemoRule
+import dev.catalog.fixtures.backpack
+import dev.catalog.screens.BLUE_COLOR
+import dev.catalog.screens.CartScreen
+import dev.catalog.screens.CatalogScreen
+import dev.catalog.screens.DEFAULT_COLOR
+import dev.catalog.screens.LoginScreen
+import dev.catalog.screens.MenuScreen
+import dev.catalog.screens.ProductDetailScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -14,20 +25,20 @@ class CatalogTest {
     @Test
     fun s01_cleanLaunchShowsProductWithPrice() {
         demo.step("Check backpack name and price")
-        Catalog(demo.device).assertProductVisible(backpack)
+        CatalogScreen(demo.device).assertProductVisible(backpack)
     }
 
     @Test
     fun s02_validLoginShowsLogoutInMenu() {
         demo.step("Open Log In from the menu")
-        val menu = Menu(demo.device)
+        val menu = MenuScreen(demo.device)
         menu.openLogin()
         demo.step("Login as the demo user")
-        val login = Login(demo.device)
-        login.selectUser(Login.STANDARD_USER)
+        val login = LoginScreen(demo.device)
+        login.selectUser(LoginScreen.STANDARD_USER)
         login.submit()
         demo.step("Wait for the catalog after login")
-        Catalog(demo.device).assertLoaded()
+        CatalogScreen(demo.device).assertLoaded()
         demo.step("Check Log Out in the menu")
         menu.assertLoggedIn()
     }
@@ -35,30 +46,30 @@ class CatalogTest {
     @Test
     fun s03_lockedAccountShowsLockoutMessage() {
         demo.step("Open Log In from the menu")
-        Menu(demo.device).openLogin()
+        MenuScreen(demo.device).openLogin()
         demo.step("Select the locked account and submit")
-        val login = Login(demo.device)
-        login.selectUser(Login.LOCKED_USER)
+        val login = LoginScreen(demo.device)
+        login.selectUser(LoginScreen.LOCKED_USER)
         login.submit()
         demo.step("Check the lockout message on the open form")
-        login.assertLockedOut(Login.LOCKED_OUT_MESSAGE)
+        login.assertLockedOut(LoginScreen.LOCKED_OUT_MESSAGE)
     }
 
     @Test
     fun s04_emptyUsernameShowsRequiredFieldError() {
         demo.step("Open Log In from the menu")
-        Menu(demo.device).openLogin()
+        MenuScreen(demo.device).openLogin()
         demo.step("Submit the empty login form")
-        val login = Login(demo.device)
+        val login = LoginScreen(demo.device)
         login.submit()
         demo.step("Check the required username error on the open form")
-        login.assertUsernameRequired(Login.USERNAME_REQUIRED_MESSAGE)
+        login.assertUsernameRequired(LoginScreen.USERNAME_REQUIRED_MESSAGE)
     }
 
     @Test
     fun s05_priceAscendingSortsCatalogData() {
         demo.step("Sort the catalog by price ascending")
-        val catalog = Catalog(demo.device)
+        val catalog = CatalogScreen(demo.device)
         catalog.sortByPriceAscending()
         demo.step("Read every product while scrolling to the end")
         val products = catalog.readAllProducts()
@@ -83,16 +94,16 @@ class CatalogTest {
     @Test
     fun s06_productDetailMatchesCatalogEntry() {
         demo.step("Open Sauce Labs Backpack from the catalog")
-        val expected = Catalog(demo.device).openProduct(backpack.name)
+        val expected = CatalogScreen(demo.device).openProduct(backpack.name)
         demo.step("Check detail title and price against the catalog entry")
-        ProductDetail(demo.device).assertProductShown(expected)
+        ProductDetailScreen(demo.device).assertProductShown(expected)
     }
 
     @Test
     fun s07_selectedVariantShownInCart() {
         demo.step("Open Sauce Labs Backpack from the catalog")
-        val expected = Catalog(demo.device).openProduct(backpack.name)
-        val detail = ProductDetail(demo.device)
+        val expected = CatalogScreen(demo.device).openProduct(backpack.name)
+        val detail = ProductDetailScreen(demo.device)
         demo.step("Check the detail and the default color")
         detail.assertProductShown(expected)
         detail.assertColorSelected(DEFAULT_COLOR)
@@ -167,23 +178,23 @@ class CatalogTest {
         cart.assertEmpty(backpack.name)
     }
 
-    private fun openCart(): Cart {
+    private fun openCart(): CartScreen {
         demo.step("Add the product to the cart")
-        ProductDetail(demo.device).addToCart(1)
+        ProductDetailScreen(demo.device).addToCart(1)
         demo.step("Open my cart")
         CartButton(demo.device).open()
-        val cart = Cart(demo.device)
+        val cart = CartScreen(demo.device)
         cart.assertOpened()
         return cart
     }
 
-    private fun openBackpackCart(): Cart {
+    private fun openBackpackCart(): CartScreen {
         demo.step("Open Sauce Labs Backpack from the catalog")
-        Catalog(demo.device).openProduct(backpack.name)
+        CatalogScreen(demo.device).openProduct(backpack.name)
         return openCart()
     }
 
-    private fun openBackpackCartWithTwoUnits(): Cart {
+    private fun openBackpackCartWithTwoUnits(): CartScreen {
         val cart = openBackpackCart()
         demo.step("Set the quantity to two units")
         cart.row(backpack.name).increase()

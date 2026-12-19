@@ -218,35 +218,48 @@ Passed 12/12: S01–S12
 ```text
 .github/workflows/android-tests.yml  — CI: эмулятор, установка APK, прогон, артефакты
 app/build.gradle.kts                 — версии плагинов, зависимости, AndroidJUnitRunner
-app/src/androidTest/java/dev/catalog/tests/
-  CatalogTest.kt      — тесты S01–S10
-  CheckoutTest.kt     — тесты S11–S12
-  DemoRule.kt         — правило JUnit 4: сброс, запуск, шаги, PNG при падении, диалоги
-  DemoApp.kt          — пакет приложения, сброс данных, запуск SplashActivity
-  SystemDialogs.kt    — распознавание системного запроса камеры и отказ
-  Inputs.kt           — ввод текста; «тихие» поля для секретных значений
-  ProductInfo.kt      — чтение пары «название + цена», разбор денежных значений
-  Swatch.kt           — цвет пикселя элемента по скриншоту экрана
-  Menu.kt, Login.kt, Catalog.kt, ProductDetail.kt,
-  Cart.kt, OrderRow.kt, CartButton.kt
-                      — объекты экранов: меню, вход, каталог, карточка товара,
-                        корзина, строка заказа, кнопка корзины
-  CheckoutAddress.kt, CheckoutPayment.kt, CheckoutReview.kt, CheckoutComplete.kt
-                      — объекты экранов оформления заказа
-  CheckoutFixtures.kt — вымышленные данные оформления заказа
-docs/                — задание, план, параметры окружения
+app/src/androidTest/java/dev/catalog/
+  tests/
+    CatalogTest.kt, CheckoutTest.kt          — сценарии S01–S10 и S11–S12
+  screens/
+    MenuScreen.kt, LoginScreen.kt            — меню и авторизация
+    CatalogScreen.kt, ProductDetailScreen.kt — каталог и карточка товара
+    CartScreen.kt                            — корзина
+    CheckoutAddressScreen.kt, CheckoutPaymentScreen.kt — адрес и оплата
+    CheckoutReviewScreen.kt, CheckoutCompleteScreen.kt — проверка и подтверждение заказа
+  components/
+    CartButton.kt, OrderRow.kt               — кнопка корзины и строка заказа
+    ProductInfo.kt, Swatch.kt                — данные товара и проверка цвета по снимку
+  core/
+    DemoRule.kt, DemoApp.kt                  — сброс, запуск, шаги и диагностика
+    SystemDialogs.kt, Inputs.kt              — системные диалоги и ввод данных
+  fixtures/
+    ProductFixtures.kt, CheckoutFixtures.kt   — ожидаемый товар и данные заказа
+docs/                                     — задание и параметры окружения
 scripts/install-apk.sh  — загрузка APK 2.3.0, проверка sha256, установка
 scripts/run-tests.sh    — каталог артефактов, logcat, Gradle, прерывания
 scripts/check-results.py — сверка XML-отчёта с набором S01–S12
 ```
 
-**Обязанности объектов экранов.** Тесты описывают только действия пользователя и
-проверки: селекторы, ожидания и прокрутку скрывают объекты экранов. Общий компонент
-`ProductInfo` читает название и цену позиции для каталога, карточки товара и строки
-заказа; `DemoRule` выносит из тестов сброс состояния, запуск приложения и диагностику;
-`CheckoutFixtures` хранит демоданные оформления.
+### Screen Object Model
 
-**Пример реального матчера и его использования** (из `Catalog.kt`): кнопка сортировки
+В мобильных тестах роль страницы из паттерна Page Object Model выполняет экран.
+Каждый класс с суффиксом `Screen` хранит селекторы своего экрана, ждёт появления
+элементов и выполняет действия пользователя. Например, если изменится идентификатор
+кнопки сортировки, достаточно обновить селектор в
+[`CatalogScreen`](app/src/androidTest/java/dev/catalog/screens/CatalogScreen.kt).
+
+Тест задаёт последовательность действий и ожидаемый результат. В S12
+[`CheckoutTest`](app/src/androidTest/java/dev/catalog/tests/CheckoutTest.kt)
+проверяет сумму заказа по цене из `ProductFixtures.kt` и стоимости доставки.
+Вызов `review.place()` возвращает `CheckoutCompleteScreen`, а `complete.assertShown()`
+проверяет, что приложение показало подтверждение заказа.
+
+Повторяющиеся элементы вынесены в `components`. Например, `ProductInfo` читает
+название и цену в каталоге, карточке товара и строке заказа. Подготовкой приложения
+и диагностикой падений управляет правило JUnit `DemoRule` из пакета `core`.
+
+**Пример реального матчера и его использования** (из `CatalogScreen.kt`): кнопка сортировки
 найдена по стабильному resource-id и content-description, ожидание — по состоянию
 дерева, а однозначность проверяется подсчётом найденных элементов:
 
@@ -279,7 +292,7 @@ fun sortByPriceAscending() {
 @Test
 fun s05_priceAscendingSortsCatalogData() {
     demo.step("Sort the catalog by price ascending")
-    val catalog = Catalog(demo.device)
+    val catalog = CatalogScreen(demo.device)
     catalog.sortByPriceAscending()
     demo.step("Read every product while scrolling to the end")
     val products = catalog.readAllProducts()
@@ -298,7 +311,7 @@ fun s05_priceAscendingSortsCatalogData() {
 }
 ```
 
-Составные селекторы строятся от уже описанных: в `ProductDetail.kt` выбранный цвет —
+Составные селекторы строятся от уже описанных: в `ProductDetailScreen.kt` выбранный цвет —
 это элемент, в котором индикатор выбора вложен рядом со свотчем нужного цвета:
 
 ```kotlin
@@ -368,9 +381,9 @@ PY
 | Критерий | Где смотреть |
 | --- | --- |
 | Тесты запускаются и корректно работают (2 б.) | `scripts/run-tests.sh`, `scripts/check-results.py`, подтверждённый прогон CI (раздел 6): 12 из 12 без пропусков |
-| Качественно написанные матчеры (3 б.) | объекты экранов: `Catalog.kt`, `Login.kt`, `ProductDetail.kt`, `Cart.kt`, `Menu.kt` — `By.res(...).desc(...)`/`.text(...)`, составные селекторы `hasDescendant`/`hasChild`/`By.copy`, проверка однозначности (`findObjects` ровно один элемент) в каждом действии |
-| Методы фреймворка использованы корректно (4 б.) | `DemoRule.kt`, `Catalog.kt`: `UiDevice.wait` с `Until.hasObject`/`Until.gone` и явными тайм-аутами, `waitForIdle`, управляемая прокрутка `Direction.DOWN` с повторным поиском; нет `Thread.sleep`, координатных кликов и рестартов упавших тестов |
-| Применена высокая степень инкапсуляции (4 б.) | тесты читаются как шаги пользователя; селекторы, ожидания и прокрутка скрыты в объектах экранов (`Catalog`, `Menu`, `Login`, `ProductDetail`, `Cart`, `OrderRow`, `CartButton`, `Checkout*`); общая подготовка вынесена в `DemoRule`/`DemoApp`/`CheckoutFixtures`, чтение «название + цена» — в `ProductInfo` |
+| Качественно написанные матчеры (3 б.) | объекты экранов: `CatalogScreen.kt`, `LoginScreen.kt`, `ProductDetailScreen.kt`, `CartScreen.kt`, `MenuScreen.kt` — `By.res(...).desc(...)`/`.text(...)`, составные селекторы `hasDescendant`/`hasChild`/`By.copy`, проверка однозначности (`findObjects` ровно один элемент) в каждом действии |
+| Методы фреймворка использованы корректно (4 б.) | `DemoRule.kt`, `CatalogScreen.kt`: `UiDevice.wait` с `Until.hasObject`/`Until.gone` и явными тайм-аутами, `waitForIdle`, управляемая прокрутка `Direction.DOWN` с повторным поиском; нет `Thread.sleep`, координатных кликов и рестартов упавших тестов |
+| Применена высокая степень инкапсуляции (4 б.) | тесты читаются как шаги пользователя; селекторы, ожидания и прокрутка скрыты в объектах экранов (`CatalogScreen`, `MenuScreen`, `LoginScreen`, `ProductDetailScreen`, `CartScreen`, `OrderRow`, `CartButton`, `Checkout*Screen`); общая подготовка вынесена в `DemoRule`/`DemoApp`/`CheckoutFixtures`, чтение «название + цена» — в `ProductInfo` |
 | На усмотрение ревьюера (2 б.) | диагностика падений (PNG + logcat + лог теста в `artifacts/run-*`), обработка системного диалога камеры (`SystemDialogs.kt`), обработка прерываний с сохранением артефактов (`run-tests.sh`), секреты не попадают в logcat (`Inputs.kt`: ввод через `UiAutomation`, в логах только длины значений), сверка отчёта с планом (`check-results.py`), сравнение цвета вариантов по пикселям (`Swatch.kt`) |
 
 ## CI и диагностика падений

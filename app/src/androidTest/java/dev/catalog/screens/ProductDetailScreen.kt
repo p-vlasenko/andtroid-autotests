@@ -1,16 +1,21 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.components.CartButton
+import dev.catalog.components.Product
+import dev.catalog.components.ProductInfo
+import dev.catalog.components.swatchColor
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 internal const val DEFAULT_COLOR = "Black"
 internal const val BLUE_COLOR = "Blue"
 
-internal class ProductDetail(private val device: UiDevice) {
+internal class ProductDetailScreen(private val device: UiDevice) {
     private val headerTitle = By.res(DemoApp.PACKAGE, "productTV")
     private val info = ProductInfo(headerTitle, By.res(DemoApp.PACKAGE, "priceTV"), "product detail")
     private val colors = By.res(DemoApp.PACKAGE, "colorRV")

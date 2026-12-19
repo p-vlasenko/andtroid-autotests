@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.core
 
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry

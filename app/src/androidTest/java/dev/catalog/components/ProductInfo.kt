@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.components
 
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice

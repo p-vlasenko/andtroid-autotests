@@ -1,13 +1,14 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal class Login(private val device: UiDevice) {
+internal class LoginScreen(private val device: UiDevice) {
     private val submitButton = By.res(DemoApp.PACKAGE, "loginBtn")
         .desc("Tap to login with given credentials")
     private val formTitle = By.res(DemoApp.PACKAGE, "loginTV").text("Login")

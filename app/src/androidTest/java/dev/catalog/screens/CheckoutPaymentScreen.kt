@@ -1,12 +1,16 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
+import dev.catalog.core.setTextQuiet
+import dev.catalog.core.typeSecret
+import dev.catalog.fixtures.CheckoutFixtures
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal class CheckoutPayment(private val device: UiDevice) {
+internal class CheckoutPaymentScreen(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "enterPaymentMethodTV")
         .text("Enter a payment method")
     private val cardNumber = By.res(DemoApp.PACKAGE, "cardNumberET")

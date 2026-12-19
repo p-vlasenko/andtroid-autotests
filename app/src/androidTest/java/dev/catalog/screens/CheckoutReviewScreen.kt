@@ -1,15 +1,19 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.components.Product
+import dev.catalog.components.ProductInfo
+import dev.catalog.components.usdAmount
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.math.BigDecimal
 
-internal class CheckoutReview(private val device: UiDevice) {
+internal class CheckoutReviewScreen(private val device: UiDevice) {
     private val title = By.res(DemoApp.PACKAGE, "enterShippingAddressTV")
         .text("Review your order")
     private val orderList = By.res(DemoApp.PACKAGE, "placeOrderRV")
@@ -113,7 +117,7 @@ internal class CheckoutReview(private val device: UiDevice) {
         )
     }
 
-    fun place(): CheckoutComplete {
+    fun place(): CheckoutCompleteScreen {
         assertTrue("Place Order button did not appear", device.wait(Until.hasObject(submitButton), 5_000))
         val buttons = device.findObjects(submitButton)
         assertEquals(
@@ -122,7 +126,7 @@ internal class CheckoutReview(private val device: UiDevice) {
             buttons.size
         )
         buttons.single().click()
-        return CheckoutComplete(device)
+        return CheckoutCompleteScreen(device)
     }
 
     private fun revealShipping() {

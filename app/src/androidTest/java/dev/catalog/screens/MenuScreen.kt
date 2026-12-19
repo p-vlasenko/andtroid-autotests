@@ -1,14 +1,15 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
-internal class Menu(private val device: UiDevice) {
+internal class MenuScreen(private val device: UiDevice) {
     private val button = By.res(DemoApp.PACKAGE, "menuIV").desc("View menu")
     private val drawer = By.res(DemoApp.PACKAGE, "menuRV")
     private val item = By.res(DemoApp.PACKAGE, "itemTV")

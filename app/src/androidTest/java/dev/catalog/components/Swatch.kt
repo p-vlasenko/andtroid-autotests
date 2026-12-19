@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.components
 
 import android.graphics.Color
 import android.graphics.Rect

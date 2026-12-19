@@ -1,17 +1,17 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Direction
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.components.Product
+import dev.catalog.components.ProductInfo
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
-import java.math.BigDecimal
 
-internal val backpack = Product("Sauce Labs Backpack", BigDecimal("29.99"))
-
-internal class Catalog(private val device: UiDevice) {
+internal class CatalogScreen(private val device: UiDevice) {
     private val list = By.res(DemoApp.PACKAGE, "productRV")
     private val title = By.res(DemoApp.PACKAGE, "titleTV")
     private val price = By.res(DemoApp.PACKAGE, "priceTV")

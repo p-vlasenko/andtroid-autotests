@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.core
 
 import android.os.Bundle
 import android.os.ParcelFileDescriptor

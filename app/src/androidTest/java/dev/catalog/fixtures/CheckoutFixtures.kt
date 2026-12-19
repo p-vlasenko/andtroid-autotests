@@ -1,4 +1,4 @@
-package dev.catalog.tests
+package dev.catalog.fixtures
 
 /**
  * Fictional checkout data. The payment values are synthetic and must never

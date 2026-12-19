@@ -1,14 +1,18 @@
-package dev.catalog.tests
+package dev.catalog.screens
 
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import dev.catalog.components.CartButton
+import dev.catalog.components.OrderRow
+import dev.catalog.components.usdAmount
+import dev.catalog.core.DemoApp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import java.math.BigDecimal
 
-internal class Cart(private val device: UiDevice) {
+internal class CartScreen(private val device: UiDevice) {
     private val screen = By.res(DemoApp.PACKAGE, "cartCL")
     private val screenTitle = By.res(DemoApp.PACKAGE, "productTV").text("My Cart")
     private val rows = By.res(DemoApp.PACKAGE, "productRV")
@@ -21,7 +25,7 @@ internal class Cart(private val device: UiDevice) {
     private val shopping = By.res(DemoApp.PACKAGE, "shoppingBt").text("Go Shopping")
     private val checkoutButton = By.res(DemoApp.PACKAGE, "cartBt").text("Proceed To Checkout")
 
-    fun proceedToCheckout(): CheckoutAddress {
+    fun proceedToCheckout(): CheckoutAddressScreen {
         assertTrue(
             "Proceed to checkout button did not appear",
             device.wait(Until.hasObject(checkoutButton), 5_000)
@@ -33,7 +37,7 @@ internal class Cart(private val device: UiDevice) {
             buttons.size
         )
         buttons.single().click()
-        val address = CheckoutAddress(device)
+        val address = CheckoutAddressScreen(device)
         address.assertOpened()
         return address
     }
