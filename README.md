@@ -28,8 +28,10 @@ APK скачивает `scripts/install-apk.sh` и проверяет контр
 и каталог, вход (успешный, заблокированный аккаунт, пустая форма), сортировку по цене,
 карточку товара с выбором цвета, корзину (добавление, количество, удаление) и оформление
 заказа (валидация адреса, полный путь до подтверждения). Основной товар сценариев
-корзины и checkout — Sauce Labs Backpack. Приложение работает на мок-данных без реального
-бэкенда; реальные платежи, другие товары, локали, ориентации и физические устройства
+корзины и checkout — Sauce Labs Backpack; отдельных сценариев для остальных товаров
+каталога нет (S05 при сортировке читает весь список, но их состав не сверяется).
+Приложение работает на мок-данных без реального
+бэкенда; реальные платежи, локали, ориентации и физические устройства
 не покрываются. Тестовые данные оформления заказа вымышленные (см. раздел 6).
 
 ## 2. Стек и требования к окружению
@@ -39,7 +41,7 @@ APK скачивает `scripts/install-apk.sh` и проверяет контр
 | Инструмент | Версия | Почему |
 | --- | --- | --- |
 | Kotlin | 2.1.20 | основной язык проекта, лаконичные объекты экранов |
-| [UI Automator](https://developer.android.com/tools/uiautomator/index.html) | 2.3.0 | доступ к UI другого приложения: тестируем отдельно установленное приложение по resource-id и content-description |
+| [UI Automator](https://developer.android.com/training/testing/other-components/ui-automator) | 2.3.0 | доступ к UI другого приложения: тестируем отдельно установленное приложение по resource-id и content-description |
 | JUnit 4 | 4.13.2 | правила `TestRule` для сброса состояния и диагностики |
 | androidx.test:runner | 1.6.2 | AndroidJUnitRunner — запуск инструментальных тестов и фильтры |
 | Android Gradle Plugin | 8.9.2 | `connectedDebugAndroidTest` на подключённом эмуляторе |
@@ -48,35 +50,87 @@ APK скачивает `scripts/install-apk.sh` и проверяет контр
 UI Automator выбран вместо Espresso, потому что тесты не входят в код приложения:
 они управляют отдельно установленным APK чужого пакета через `UiDevice`.
 
-**Требования к хосту.** Linux x86_64 с включённой виртуализацией KVM (файл `/dev/kvm`
-доступен). JDK 21 — проверено на Eclipse Temurin (сборка использует Gradle toolchain 21,
-автоустановка JDK не настроена, поэтому поставьте JDK 21 сами, например с
-[adoptium.net](https://adoptium.net)). Bash, curl, sha256sum (скрипт установки),
-python3 (проверка отчёта), unzip. На минимальном сервере без графики эмулятору нужны
-библиотеки, как в CI: `sudo apt-get install -y --no-install-recommends libpulse0 libx11-6 libgl1 libegl1`.
-
-**Компоненты Android SDK** (проверенная конфигурация, подробности в
-[docs/environment.md](docs/environment.md)): Command-line Tools 12.0, Platform Tools,
-платформа `platforms;android-35`, Build Tools 35.0.0, Emulator, образ
+**Требования к хосту.** Поддерживаемая система для локального запуска — Ubuntu 24.04
+x86_64 с включённой виртуализацией KVM (файл `/dev/kvm` доступен, права даёт группа
+`kvm`). Нужны `bash`, `python3` (проверка отчёта) и `sudo` для установки системных
+пакетов. Проверенная конфигурация и версии — в [docs/environment.md](docs/environment.md);
+ниже ставятся те же компоненты SDK: Command-line Tools 12.0, Platform Tools, платформа
+`platforms;android-35`, Build Tools 35.0.0, Emulator и образ
 `system-images;android-35;default;x86_64` rev. 2.
 
-**Создание и запуск эмулятора.** Используйте отдельный тестовый эмулятор — каждый тест
-стирает данные приложения (`pm clear`). Для Gradle оставляйте подключённым только его.
+### 2.1. Системные пакеты и JDK (один раз)
+
+```bash
+sudo apt-get update
+sudo apt-get install -y --no-install-recommends openjdk-21-jdk unzip curl \
+  libpulse0 libx11-6 libgl1 libegl1
+```
+
+Последние четыре библиотеки нужны эмулятору на сервере без графики — те же ставит CI.
+Сборка использует Gradle toolchain 21 (автоустановка JDK не настроена), поэтому нужен
+именно JDK 21; проверено на Eclipse Temurin ([adoptium.net](https://adoptium.net)).
+Если вместо пакета `openjdk-21-jdk` вы ставите Temurin или JDK через SDKMAN!, на шаге 2.3
+подставьте его корень в `JAVA_HOME`.
+
+### 2.2. Android SDK (один раз, без sudo)
+
+Command-line Tools скачиваются архивом Google и распаковываются в `cmdline-tools/latest`
+(каталог внутри архива называется `cmdline-tools`, его нужно переименовать). Затем
+`sdkmanager` принимает лицензии и ставит перечисленные выше компоненты:
 
 ```bash
 export ANDROID_HOME="$HOME/android-sdk"
-export PATH="$ANDROID_HOME/cmdline-tools/12.0/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+mkdir -p "$ANDROID_HOME/cmdline-tools"
+curl -fL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip \
+  -o /tmp/cmdline-tools.zip
+unzip -q /tmp/cmdline-tools.zip -d "$ANDROID_HOME/cmdline-tools"
+mv "$ANDROID_HOME/cmdline-tools/cmdline-tools" "$ANDROID_HOME/cmdline-tools/latest"
 
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$JAVA_HOME/bin:$PATH"
+
+yes | sdkmanager --licenses > /dev/null   # принять лицензии
+sdkmanager --install 'platforms;android-35' 'build-tools;35.0.0' platform-tools emulator \
+  'system-images;android-35;default;x86_64'
+```
+
+### 2.3. Окружение в каждом новом терминале
+
+Переменные не переносятся между терминалами — выполните этот блок в каждом терминале,
+где идут команды проекта (можно добавить его в `~/.bashrc`). Уже настроенный корень SDK
+(например, от Android Studio) блок не перетирает: подставьте его в `ANDROID_HOME`.
+
+```bash
+export JAVA_HOME="$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")"
+# если `javac` не найден — сначала установите JDK 21 (п. 2.1) или подставьте готовый
+# корень, например: export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+export ANDROID_HOME="${ANDROID_HOME:-$HOME/android-sdk}"   # или корень существующего SDK
+export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/cmdline-tools/12.0/bin:$JAVA_HOME/bin:$PATH"
+
+type java sdkmanager avdmanager emulator adb   # все пять должны найтись
+sdkmanager --version                           # 12.0
+```
+
+В `PATH` учтены обе раскладки Command-line Tools: `latest` у установки из п. 2.2 и
+`12.0`, если компонент был поставлен через `sdkmanager` или Android Studio.
+
+### 2.4. Создание и запуск эмулятора
+
+Используйте отдельный тестовый эмулятор — каждый тест стирает данные приложения
+(`pm clear`). Для Gradle оставляйте подключённым только его. Команды выполняются
+в терминале с окружением из п. 2.3:
+
+```bash
 avdmanager create avd -n T01 -k 'system-images;android-35;default;x86_64' -d pixel_5 <<< no
 emulator -list-avds | grep -Fx T01
 
-# в отдельном терминале; держите процесс запущенным, пока идут тесты
+# запуск — в отдельном терминале (с окружением из п. 2.3); держите процесс запущенным, пока идут тесты
 emulator -avd T01 -port 5580 -no-window -no-audio -no-boot-anim -no-snapshot \
   -gpu software -accel on -timezone UTC
 ```
 
 Порт 5580 даёт устройству серийный номер `emulator-5580`. **Проверка подключения
-устройства** — в другом терминале:
+устройства** — во втором терминале (также с окружением из п. 2.3):
 
 ```bash
 export ANDROID_SERIAL=emulator-5580
@@ -88,16 +142,29 @@ adb shell am get-config | grep en-rUS    # локаль en-US подтвержд
 
 ## 3. Запуск из чистого клона
 
-Все команды выполняются из корня репозитория. Пути и переменные из раздела 2
-(`ANDROID_HOME`, `ANDROID_SERIAL`) должны быть заданы, эмулятор — загружен.
+Все команды выполняются в терминале с окружением из п. 2.3 (`JAVA_HOME`, `ANDROID_HOME`,
+`PATH`); `ANDROID_SERIAL` и загруженный эмулятор — из п. 2.4. Первый шаг — получить
+чистую копию репозитория; исходный каталог клонирования указан в командах явно.
 
 ```bash
-# 1. Клон
+# 1а. Из GitHub. Ветка по умолчанию сейчас t06-android-ci с коммитом T06:
+# README в этом состоянии ещё не опубликован, поэтому ожидайте T06.
 git clone https://github.com/p-vlasenko/andtroid-autotests.git
 cd andtroid-autotests
-# опционально: повторить состояние, для которого подтверждён CI-прогон (см. раздел 6)
-git switch --detach c34bb6cf9fd91d58828b1e71636f86f69b66bf0a
+git switch --detach c34bb6cf9fd91d58828b1e71636f86f69b66bf0a   # подтверждённый CI-прогон (T06)
+
+# 1б. Локальная ревизия с README: чистый клон вашей рабочей копии.
+# Выполняется в любом каталоге; путь к исходной копии подставьте свой,
+# полученная копия от исходной не зависит.
+git clone --no-local /абсолютный/путь/к/локальной/копии/с-README проверка-readme
+cd проверка-readme
+git switch --detach ВАШ_SHA_С_README          # SHA исходной копии (в ней: git rev-parse)
+git rev-parse HEAD                            # должен совпасть с исходным SHA
+git status --porcelain --untracked-files=all  # пусто — копия чистая, README.md в корне
 ```
+
+Для повторения подтверждённого прогона T06 скрипты в обоих вариантах одинаковы;
+шаги 2–5 выполняются в полученной копии.
 
 Gradle Wrapper при первом запуске сам скачает Gradle 8.11.1 (контрольная сумма
 дистрибутива проверяется), а Gradle — зависимости из Google Maven и Maven Central.
@@ -198,6 +265,35 @@ fun sortByPriceAscending() {
 }
 ```
 
+**Использование матчера в тесте.** Сценарий S05 вызывает объект и проверяет данные —
+цепочка «тест → объект → матчёр»: `s05_priceAscendingSortsCatalogData` →
+`catalog.sortByPriceAscending()` (внутри — селектор `sortButton` из примера выше) →
+`readAllProducts()` и проверки цен. Тест из `CatalogTest.kt` (проверки полноты данных
+сокращены):
+
+```kotlin
+@Test
+fun s05_priceAscendingSortsCatalogData() {
+    demo.step("Sort the catalog by price ascending")
+    val catalog = Catalog(demo.device)
+    catalog.sortByPriceAscending()
+    demo.step("Read every product while scrolling to the end")
+    val products = catalog.readAllProducts()
+    demo.step("Check the collected catalog data")
+    val prices = products.map { it.price }
+    // здесь также проверяется полнота данных: товаров >= 6 и >= 3 разных цен
+    assertTrue(
+        "Prices must not decrease, actual: $prices",
+        prices.zipWithNext().all { (current, next) -> current <= next }
+    )
+    assertEquals(
+        "First product ${products.first()} must have the minimum price, actual prices: $prices",
+        prices.first(),
+        prices.min()
+    )
+}
+```
+
 Составные селекторы строятся от уже описанных: в `ProductDetail.kt` выбранный цвет —
 это элемент, в котором индикатор выбора вложен рядом со свотчем нужного цвета:
 
@@ -293,6 +389,7 @@ PY
 кандидат — это ещё не удалённый репозиторий; CI выполняется только для того, что
 отправлено на GitHub. Подтверждённый прогон соответствует версии репозитория с T06
 (до добавления README) — прогон для коммита с README появится при первом push.
+Чистую локальную копию с README даёт п. 1б раздела 3.
 
 **Пути к отчётам и логам.**
 
@@ -316,12 +413,17 @@ PY
 
 1. `run-tests.sh` завершился с кодом 1 и печатает каталог запуска, например
    `Artifacts: artifacts/run-4Xk2mQp7`.
-2. Откройте `artifacts/run-4Xk2mQp7/test.log` — строки `[dev.catalog.tests.CatalogTest.s01_cleanLaunchShowsProductWithPrice] <шаг>`:
-   последняя метка показывает, на каком шаге тест остановился.
+2. Откройте `artifacts/run-4Xk2mQp7/test.log` — строки
+   `[dev.catalog.tests.CatalogTest.s01_cleanLaunchShowsProductWithPrice] <шаг>`.
+   Найдите строку с `] Failed` и возьмите **предыдущую** метку шага: на ней тест
+   остановился. После `Failed` идут только служебные записи диагностики —
+   `Active window: …` и `Saved …/имя.png` о сохранении снимка. Для сбоя на первой
+   проверке S01 последовательность такая: `Check backpack name and price` →
+   `Failed` → `Active window: …` → `Saved …` — искать нужно первый шаг.
 3. Откройте `artifacts/run-4Xk2mQp7/screenshots/dev.catalog.tests.CatalogTest.s01_cleanLaunchShowsProductWithPrice.png`
    — экран приложения в момент падения (имя файла — идентификатор теста).
 4. Сверьте сообщение исключения в XML-отчёте `app/build/outputs/androidTest-results/connected/debug/TEST-*.xml`
-   (раздел `<failure>`): в нём ожидалось и фактически найдено.
+   (раздел `<failure>`) с найденным шагом: в нём ожидалось и фактически найдено.
 5. Если причина не на экране — `artifacts/run-4Xk2mQp7/logcat.log` (падения приложения,
    системные окна); `test.log` — это выборка строк ` CatalogTest:` из logcat.
 6. В CI те же файлы лежат в артефакте `android-tests`; если упало до тестов —
