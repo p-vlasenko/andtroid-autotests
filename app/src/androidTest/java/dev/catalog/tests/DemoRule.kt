@@ -2,6 +2,7 @@ package dev.catalog.tests
 
 import android.util.Log
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.Condition
 import androidx.test.uiautomator.UiDevice
 import org.junit.rules.TestRule
 import org.junit.runner.Description
@@ -68,7 +69,10 @@ class DemoRule : TestRule {
 
     private fun foregroundPackage(): String? {
         device.waitForIdle(2_000)
-        return instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
+        // The active accessibility root can briefly disappear during a window transition.
+        return device.wait(Condition<UiDevice, String?> {
+            instrumentation.uiAutomation.rootInActiveWindow?.packageName?.toString()
+        }, 2_000)
     }
 
     private fun screenshot() {
